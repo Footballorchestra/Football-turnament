@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 777,
-  "updatedAt": "2026-11-26T21:59:41.940Z",
+  "revision": 789,
+  "updatedAt": "2026-11-30T18:44:59.661Z",
   "teams": [
     {
       "id": 1,
@@ -1313,13 +1313,64 @@
       "id": 26,
       "teamA": 7,
       "teamB": 3,
-      "scoreA": null,
-      "scoreB": null,
+      "scoreA": 7,
+      "scoreB": 3,
       "date": "2026-11-30",
       "time": "13:30",
       "referee": "",
-      "finished": false,
-      "events": []
+      "finished": true,
+      "events": [
+        {
+          "team": 7,
+          "player": "Еремин Иван",
+          "type": "goal"
+        },
+        {
+          "team": 7,
+          "player": "Митинский Александр",
+          "type": "goal"
+        },
+        {
+          "team": 7,
+          "player": "Малахов Александр",
+          "type": "goal"
+        },
+        {
+          "team": 7,
+          "player": "Малахов Александр",
+          "type": "goal"
+        },
+        {
+          "team": 7,
+          "player": "Серов Лев",
+          "type": "goal"
+        },
+        {
+          "team": 7,
+          "player": "Серов Лев",
+          "type": "goal"
+        },
+        {
+          "team": 7,
+          "player": "Серов Лев",
+          "type": "goal"
+        },
+        {
+          "team": 3,
+          "player": "Рауш Дмитрий",
+          "type": "goal"
+        },
+        {
+          "team": 3,
+          "player": "Рауш Дмитрий",
+          "type": "goal"
+        },
+        {
+          "team": 3,
+          "player": "Рауш Дмитрий",
+          "type": "goal"
+        }
+      ]
     },
     {
       "id": 27,
