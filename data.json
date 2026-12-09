@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 790,
-  "updatedAt": "2026-12-03T15:53:56.575Z",
+  "revision": 793,
+  "updatedAt": "2026-12-09T11:40:39.464Z",
   "teams": [
     {
       "id": 1,
@@ -1414,9 +1414,21 @@
       "id": 28,
       "teamA": 1,
       "teamB": 4,
+      "scoreA": null,
+      "scoreB": null,
       "date": "2026-12-14",
       "time": "22:00",
       "referee": "",
+      "finished": false,
+      "events": []
+    },
+    {
+      "id": 29,
+      "teamA": 6,
+      "teamB": 3,
+      "date": "2026-12-10",
+      "time": "22:30",
+      "referee": "Аракелян Арман",
       "scoreA": null,
       "scoreB": null,
       "finished": false
