@@ -1715,6 +1715,69 @@ test('дисциплина: прямая красная карточка — п�
     assert.deepEqual(L.computeSuspensions(withoutPlayer).bans, {});
 });
 
+test('дисциплина: красная карточка снимается после сыгранного следующего матча', () => {
+    // Матч 2 — следующий у Спартака и уже сыгран: карточка отбыта,
+    // на матч 3 и 4 дисквалификация не переносится.
+    const data = disciplineData({ events: { 1: [red(1, 'Иванов А.')] } });
+    const bans = L.computeSuspensions(data).bans;
+
+    assert.deepEqual(Object.keys(bans), ['2']);
+    assert.deepEqual(bans['2'].map((entry) => entry.reason), ['red']);
+    assert.deepEqual(L.matchSuspensions(data, 3), [], 'следующий матч команды свободен');
+    assert.deepEqual(L.matchSuspensions(data, 4), []);
+});
+
+test('дисциплина: ручной пропуск отбывается сыгранным матчем и не переносится дальше', () => {
+    // Красная карточка в матче 1 → пропуск матча 2 (он уже сыгран).
+    // Ручной пропуск назначен 2 сентября, то есть на тот же матч 2: это дубль,
+    // и после сыгранного матча он не должен «съезжать» на матч 3.
+    const data = disciplineData({ events: { 1: [red(1, 'Иванов А.')] } });
+
+    L.setManualSuspension(data, 1, 'Иванов А.', {
+        matches: 1,
+        reason: 'дубль карточки',
+        createdAt: '2026-09-02T10:00:00.000Z'
+    });
+
+    const bans = L.computeSuspensions(data).bans;
+
+    assert.deepEqual(Object.keys(bans), ['2'], 'дисквалификация только на сыгранный матч 2');
+    assert.deepEqual(bans['2'].map((entry) => entry.reason), ['red']);
+    assert.deepEqual(L.matchSuspensions(data, 3), [], 'на следующий матч пропуск не переносится');
+    assert.deepEqual(L.manualBanMatches(data, 1, '', 1, '2026-09-02'), [],
+        'в подсказке админки сыгранный матч не показывается');
+});
+
+test('дисциплина: ручной пропуск на два матча считает сыгранный первым', () => {
+    // Пропуск назначен 2 сентября на два матча: 2 (уже сыгран) и 3.
+    // В списке остаётся только предстоящий матч 3.
+    const data = disciplineData({});
+
+    L.setManualSuspension(data, 1, 'Иванов А.', {
+        matches: 2,
+        reason: 'решение лиги',
+        createdAt: '2026-09-02T10:00:00.000Z'
+    });
+
+    const bans = L.computeSuspensions(data).bans;
+
+    assert.deepEqual(Object.keys(bans), ['3']);
+    assert.equal(bans['3'][0].manualRest, 0);
+    assert.deepEqual(L.manualBanMatches(data, 1, '', 2, '2026-09-02').map((match) => match.id), [3]);
+});
+
+test('дисциплина: выбранный вручную сыгранный матч тоже отбывает пропуск', () => {
+    const data = disciplineData({});
+
+    L.setManualSuspension(data, 1, 'Иванов А.', {
+        matches: 1,
+        from: 2,
+        createdAt: '2026-09-02T10:00:00.000Z'
+    });
+
+    assert.deepEqual(L.computeSuspensions(data).bans, {}, 'матч 2 сыгран — пропуск отбыт');
+});
+
 test('дисциплина: период действия жёлтых карточек (0 — весь турнир)', () => {
     const events = {
         1: [yellow(1, 'Иванов А.'), yellow(1, 'Иванов А.'), yellow(1, 'Иванов А.')],

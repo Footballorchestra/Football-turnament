@@ -2494,6 +2494,7 @@
                 '<div class="mt-2 text-xs text-dark-600 flex flex-wrap items-center gap-3">' +
                     matchWhenLine(match) +
                     statusPill(match) +
+                    refereeLine(match) +
                 '</div>' +
                 // Кто не может играть из-за карточек: «Пропустят матч: Иванов А. (Спартак)»
                 matchBanLine(match) +
@@ -2525,6 +2526,7 @@
                 '<div class="next-match-when">' +
                     matchWhenLine(match, false) +
                     statusPill(match) +
+                    refereeLine(match) +
                 '</div>' +
                 '<div class="next-match-countdown is-empty" data-countdown-block data-id="' +
                     L.toInt(match.id) + '"></div>' +
@@ -3670,6 +3672,16 @@
             L.toInt(team.id) + '" title="Открыть страницу команды">' + content + '</a>';
     }
 
+    /** Судья матча: строка для карточки матча, афиши и детального результата. */
+    function refereeLine(match, extraClass) {
+        if (!match || !match.referee) {
+            return '';
+        }
+
+        return '<span class="inline-flex items-center gap-1' + (extraClass ? ' ' + extraClass : '') +
+            '" title="Судья матча">' + icon('person') + 'Судья: ' + esc(match.referee) + '</span>';
+    }
+
     /** Детальный результат матча для посетителей сайта. */
     function renderPublicMatch(match) {
         var box = $('match-detail');
@@ -3689,18 +3701,12 @@
             : (events.length
                 ? 'Счёт ещё не сохранён — отметки внесены заранее.'
                 : 'Матч ещё не сыгран: счёт, голы и карточки появятся после матча.');
-        // Судья матча: ФИО арбитра стоит рядом с датой, если администратор его указал
-        var refereeLine = match.referee
-            ? '<span class="inline-flex items-center gap-1" title="Судья матча">' + icon('person') +
-                'Судья: ' + esc(match.referee) + '</span>'
-            : '';
-
         box.innerHTML =
             '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
                 '<span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dark-600">' +
                     '<span class="inline-flex items-center gap-1">' + icon('calendar') +
                         esc(L.formatMatchWhen(match, 'long')) + '</span>' +
-                    refereeLine +
+                    refereeLine(match) +
                 '</span>' +
                 statusPill(match) +
             '</div>' +
@@ -4244,7 +4250,8 @@
         }
 
         box.innerHTML =
-            '<h3 class="admin-title">' + icon('card-red') + 'Пропустят матч</h3>' +
+            '<h3 class="admin-title">' + icon('card-red') +
+                (L.isFinished(match) ? 'Пропустили матч' : 'Пропустят матч') + '</h3>' +
             (entries.length
                 ? '<ul class="admin-ban-list">' + entries.map(function (entry) {
                     return '<li class="admin-ban-item">' +
@@ -4261,6 +4268,9 @@
                     '</li>';
                 }).join('') + '</ul>'
                 : '<p class="admin-hint">Дисквалификаций нет — играют все.</p>') +
+            (L.isFinished(match) && entries.length
+                ? '<p class="admin-hint mt-2">Матч сыгран: дисквалификации отбыты и на следующие матчи не переносятся.</p>'
+                : '') +
             '<p class="admin-hint mt-2">' + esc(L.disciplineRuleText(state.data.settings)) +
                 ' Правило меняется в разделе «Настройки» → «Дисциплина игроков».</p>';
     }
@@ -4408,18 +4418,18 @@
     }
 
     /** Подсказка, какие матчи команды попадут под ручной пропуск. */
-    function banMatchesPreview(teamId, fromId, count) {
+    function banMatchesPreview(teamId, fromId, count, createdAt) {
         var limit = L.toInt(count) || 0;
 
         if (!limit) {
             return '';
         }
 
-        var list = L.manualBanMatches(state.data, teamId, fromId, limit);
+        var list = L.manualBanMatches(state.data, teamId, fromId, limit, createdAt);
 
         if (!list.length) {
-            return '<p class="admin-hint mt-2">Предстоящих матчей у команды нет — пропуск начнётся, ' +
-                'когда матч добавится.</p>';
+            return '<p class="admin-hint mt-2">У пропуска нет предстоящих матчей: он уже отбыт ' +
+                'или матчи команды ещё не добавлены.</p>';
         }
 
         return '<p class="admin-hint mt-2">Пропустит: ' + list.map(function (match) {
@@ -4484,7 +4494,8 @@
                             'Снять пропуск</button>'
                         : '') +
                 '</div>' +
-                '<div class="md:col-span-4">' + banMatchesPreview(team.id, card.from, card.matches) + '</div>' +
+                '<div class="md:col-span-4">' +
+                    banMatchesPreview(team.id, card.from, card.matches, card.createdAt) + '</div>' +
                 '<p id="player-ban-error" class="field-error md:col-span-4" role="alert"></p>' +
             '</form>';
     }
@@ -4533,12 +4544,17 @@
 
         var team = L.findTeam(teams, state.banTeamId) || teams[0];
         var players = Array.isArray(team.players) ? team.players : [];
-        var first = L.manualBanMatches(state.data, team.id, match.id, 1)[0];
+        // У сыгранного матча пропуск начинается со следующего матча команды
+        var first = L.isFinished(match)
+            ? L.manualBanMatches(state.data, team.id, '', 1)[0]
+            : L.manualBanMatches(state.data, team.id, match.id, 1)[0];
 
         box.hidden = false;
         box.innerHTML =
             '<h3 class="admin-title">' + icon('card-red') + 'Назначить пропуск вручную</h3>' +
-            '<p class="admin-hint mb-3">Пропуск действует на матчи команды игрока подряд — этот и следующие. ' +
+            '<p class="admin-hint mb-3">' + (L.isFinished(match)
+                ? 'Матч уже сыгран — пропуск начнётся со следующего матча команды игрока. '
+                : 'Пропуск действует на матчи команды игрока подряд — этот и следующие. ') +
                 (first
                     ? 'Первый матч команды «' + esc(team.name) + '»: <strong>' +
                         esc(L.formatDate(first.date, 'numeric') + ' — ' + first.opponentName) + '</strong>.'
@@ -4685,12 +4701,15 @@
             return;
         }
 
+        // Для сыгранного матча пропуск начинается со следующего матча команды
+        var teamId = toIntSafe(teamSelect ? teamSelect.value : '');
+        var nextMatch = L.manualBanMatches(state.data, teamId, '', 1)[0];
         var check = L.validateManualSuspension({
             teamId: teamSelect ? teamSelect.value : '',
             player: playerSelect ? playerSelect.value : '',
             matches: count ? count.value : '',
             reason: reason ? reason.value : '',
-            from: match.id
+            from: L.isFinished(match) && nextMatch ? nextMatch.id : match.id
         });
 
         if (!check.ok) {
@@ -4749,6 +4768,19 @@
             return;
         }
 
+        // Действующие ручные пропуски: отбытые записи остаются в данных,
+        // но значком в составе больше не показываются
+        var activeManual = {};
+        var suspensions = L.computeSuspensions(state.data).bans;
+
+        Object.keys(suspensions).forEach(function (matchId) {
+            suspensions[matchId].forEach(function (entry) {
+                if (entry.reason === 'manual') {
+                    activeManual[entry.teamId + '|' + L.cleanText(entry.player).toLowerCase()] = true;
+                }
+            });
+        });
+
         container.innerHTML = team.players.map(function (player, index) {
             var isEditing = !!state.editingPlayer &&
                 state.editingPlayer.teamId === team.id &&
@@ -4756,6 +4788,8 @@
             var hasPhoto = hasPlayerPhoto(team.id, player);
             var hasInfo = L.hasPlayerInfo(state.data, team.id, player);
             var manualBan = L.getManualSuspension(state.data, team.id, player);
+            var manualActive = !!manualBan.matches &&
+                !!activeManual[team.id + '|' + L.cleanText(player).toLowerCase()];
             var isBusy = !!state.photoBusy && state.photoBusy.kind === 'player' &&
                 state.photoBusy.teamId === L.toInt(team.id) && state.photoBusy.index === index;
 
@@ -4774,7 +4808,7 @@
                     playerAvatar(team.id, player, { small: true }) +
                     '<span class="truncate"><span class="admin-muted mr-2">' + (index + 1) + '.</span>' + esc(player) + '</span>' +
                     playerNumberBadge(team.id, player) +
-                    (manualBan.matches
+                    (manualActive
                         ? '<span class="admin-ban-badge">' + icon('card-red') + manualBan.matches + ' ' +
                             esc(L.pluralWord(manualBan.matches, 'матч', 'матча', 'матчей')) + '</span>'
                         : '') +
@@ -4792,9 +4826,11 @@
                             ? 'Игровой номер и принадлежность заполнены — изменить'
                             : 'Заполнить игровой номер и принадлежность') + '">' + icon('info') + '</button>' +
                     '<button type="button" class="btn btn-sm btn-ghost" data-action="player-ban-open" data-team="' + team.id +
-                        '" data-index="' + index + '" title="' + esc(manualBan.matches
-                            ? 'Пропуск назначен — изменить число матчей'
-                            : 'Назначить пропуск матчей') + '">' + icon('card-red') + '</button>' +
+                        '" data-index="' + index + '" title="' + esc(manualActive
+                            ? 'Пропуск действует — изменить число матчей'
+                            : (manualBan.matches
+                                ? 'Пропуск отбыт — изменить или снять'
+                                : 'Назначить пропуск матчей')) + '">' + icon('card-red') + '</button>' +
                     '<button type="button" class="btn btn-sm btn-ghost" data-action="player-rename" data-team="' + team.id +
                         '" data-index="' + index + '" title="Переименовать">' + icon('pencil') + '</button>' +
                     '<button type="button" class="btn btn-sm btn-danger" data-action="player-delete" data-team="' + team.id +

@@ -3568,3 +3568,83 @@ test('заставка: Esc пропускает её, а splashMs = 0 выкл�
     assert.equal(off.window.FTSplash.isSeen(), false, 'отметка не ставится');
 });
 
+
+test('судья матча виден посетителям: афиша, список матчей и детальный результат', () => {
+    const app = boot();
+    const match = app.window.FTApp.getData().matches.find((item) => item.id === 3);
+
+    match.referee = 'Александр Кемпо';
+    app.window.FTApp.render();
+
+    assert.match(app.id('next-match').textContent, /Судья: Александр Кемпо/, 'судья в афише на главной');
+
+    app.navigate('matches');
+
+    const card = app.id('matches-list').querySelector('.match-card[data-id="3"]');
+
+    assert.ok(card, 'матч 3 есть в расписании');
+    assert.match(card.textContent, /Судья: Александр Кемпо/, 'судья в карточке списка матчей');
+
+    app.click(card);
+    assert.match(app.id('match-detail').textContent, /Судья: Александр Кемпо/, 'судья в детальном результате');
+});
+
+test('дисквалификация: в сыгранном матче админка пишет «Пропустили матч»', () => {
+    const app = boot();
+
+    app.login();
+    app.openMatch(1);
+    app.click(app.markButton(1, 'Иванов А.', 'red'));
+    app.openMatch(3);
+
+    const bans = app.id('admin-match-bans');
+
+    assert.match(bans.querySelector('h3').textContent, /Пропустят матч/);
+    assert.match(bans.textContent, /Иванов А\./);
+
+    // Матч сыгран: та же запись становится историей и больше не переносится
+    app.id('score-a-3').value = '1';
+    app.id('score-b-3').value = '0';
+    app.click(app.button('match-save-score'));
+
+    assert.match(app.id('admin-match-bans').querySelector('h3').textContent, /Пропустили матч/);
+    assert.match(app.id('admin-match-bans').textContent, /отбыты и на следующие матчи не переносятся/);
+});
+
+test('ручной пропуск: отбытый пропуск не показывается значком в составе', () => {
+    const app = boot();
+
+    app.login();
+    app.openTeam('Спартак');
+    app.click(app.$('#admin-players-list [data-action="player-ban-open"][data-index="0"]'));
+    app.id('ban-matches').value = '1';
+    app.submit(app.$('[data-form="player-ban"]'));
+
+    assert.match(app.id('admin-players-list').textContent, /1 матч/, 'действующий пропуск виден');
+
+    // Матч, на который пришёлся пропуск, сыгран — значок снимается,
+    // хотя запись остаётся в данных до решения администратора
+    app.click(app.$('#admin-matches-list [data-action="match-open"][data-id="3"]'));
+    app.id('score-a-3').value = '2';
+    app.id('score-b-3').value = '0';
+    app.click(app.button('match-save-score'));
+
+    assert.equal(app.storedData().manualSuspensions['1|иванов а.'].matches, 1);
+    app.openTeam('Спартак');
+    assert.doesNotMatch(app.id('admin-players-list').textContent, /1 матч/, 'отбытый пропуск не показан');
+});
+
+test('ручной пропуск из сыгранного матча начинает действовать со следующего', () => {
+    const app = boot();
+
+    app.login();
+    app.openMatch(1);
+    app.click(app.button('match-ban-open'));
+    app.id('ban-player').value = 'Иванов А.';
+    app.id('ban-match-count').value = '1';
+    app.submit(app.$('[data-form="match-ban"]'));
+    app.openMatch(3);
+
+    assert.match(app.id('admin-match-bans').textContent, /Иванов А\./);
+    assert.match(app.id('admin-match-bans').textContent, /Пропуск назначен вручную/);
+});

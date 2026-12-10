@@ -2749,8 +2749,9 @@
      * начинается заново.
      *
      * Ручные пропуски (data.manualSuspensions) действуют так же: первый матч — матч
-     * «from» (если он указан и ещё не сыгран), иначе ближайший матч команды; дальше —
-     * столько матчей команды подряд, сколько назначил администратор.
+     * «from» или первый матч начиная с даты назначения; дальше — столько матчей
+     * команды подряд, сколько назначил администратор. Сыгранные матчи считаются
+     * отбытыми, поэтому пропуск не переносится на следующие матчи команды.
      * В списке у такой записи reason = 'manual'.
      *
      * Возвращает { settings, bans }: bans — «id матча» → список игроков,
@@ -2811,73 +2812,69 @@
             return null;
         };
 
-        /**
-         * Матчи команды, которые она ещё не сыграла (в календарном порядке).
-         * Возвращает [{ id, index }] — id матча и его место в общем порядке.
-         */
-        var unplayedMatchesOf = function (teamId) {
-            var list = [];
-
-            order.forEach(function (match, index) {
-                if (toInt(match.teamA) !== toInt(teamId) && toInt(match.teamB) !== toInt(teamId)) {
-                    return;
-                }
-
-                var scoreA = normalizeScore(match.scoreA);
-                var scoreB = normalizeScore(match.scoreB);
-
-                if (Number.isInteger(scoreA) && Number.isInteger(scoreB)) {
-                    return;
-                }
-
-                list.push({ id: toInt(match.id), index: index });
+        /** Все матчи команды в календарном порядке: [{ id, match }]. */
+        var teamMatchesOf = function (teamId) {
+            return order.filter(function (match) {
+                return toInt(match.teamA) === toInt(teamId) || toInt(match.teamB) === toInt(teamId);
+            }).map(function (match) {
+                return { id: toInt(match.id), match: match };
             });
-
-            return list;
         };
 
         /**
-         * Первый матч ручного пропуска: выбранный администратором матч команды,
-         * если он ещё не сыгран, иначе ближайший матч. null — матчей не осталось.
+         * С какого матча команды начинается ручной пропуск: выбранный
+         * администратором матч «from», иначе первый матч начиная с даты
+         * назначения пропуска. Старые записи без даты начинаются с ближайшего
+         * несыгранного матча.
          */
-        var firstFreeMatch = function (teamId, fromId) {
-            var rest = unplayedMatchesOf(teamId);
-            var wanted = toInt(fromId);
-            var start = 0;
+        var manualStartIndex = function (teamId, manual) {
+            var list = teamMatchesOf(teamId);
+            var wanted = toInt(manual.from);
+            var created = String(manual.createdAt || '').slice(0, 10);
+            var i;
 
             if (wanted !== null) {
-                rest.forEach(function (item, position) {
-                    if (item.id === wanted) {
-                        start = position;
+                for (i = 0; i < list.length; i++) {
+                    if (list[i].id === wanted) {
+                        return i;
                     }
-                });
+                }
             }
 
-            return rest.length ? rest[start] : null;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(created)) {
+                for (i = 0; i < list.length; i++) {
+                    if (cleanText(list[i].match.date, 10) >= created) {
+                        return i;
+                    }
+                }
+            }
+
+            for (i = 0; i < list.length; i++) {
+                if (!isFinished(list[i].match)) {
+                    return i;
+                }
+            }
+
+            return -1;
         };
 
         /**
-         * Какой по счёту пропуск команды приходится на матч matchId (начиная с первого
-         * матча ручного пропуска), -1 — этот матч в пропуск не входит.
+         * Какой по счёту пропуск команды приходится на матч matchId (начиная
+         * с первого матча пропуска), -1 — этот матч в пропуск не входит.
+         * Сыгранные матчи тоже считаются: ими пропуск отбывается и больше
+         * не переносится на следующие матчи команды.
          */
         var manualOffset = function (teamId, manual, matchId) {
-            var rest = unplayedMatchesOf(teamId);
-            var first = firstFreeMatch(teamId, manual.from);
-            var startIndex = -1;
+            var list = teamMatchesOf(teamId);
+            var start = manualStartIndex(teamId, manual);
 
-            if (!first) {
+            if (start < 0) {
                 return -1;
             }
 
-            rest.forEach(function (item, position) {
-                if (item.id === first.id) {
-                    startIndex = position;
-                }
-            });
-
-            for (var i = 0; i < rest.length; i++) {
-                if (rest[i].id === toInt(matchId)) {
-                    return (startIndex >= 0 && i >= startIndex) ? i - startIndex : -1;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].id === toInt(matchId)) {
+                    return i >= start ? i - start : -1;
                 }
             }
 
@@ -2978,16 +2975,19 @@
 
                     squadNames[nameOf(player).toLowerCase()] = true;
 
-                    // Дисквалификация отбыта: этот матч игрок пропускал
-                    if (current.ban && current.ban.matchId === matchId) {
+                    // Дисквалификация отбыта: следующий матч команды уже сыгран.
+                    // Пока он не сыгран, запрет остаётся на этом матче и дальше не идёт.
+                    if (current.ban && current.ban.matchId === matchId && isFinished(match)) {
                         current.ban = null;
                     }
 
-                    // Ручной пропуск администратора действует независимо от карточек
+                    // Ручной пропуск администратора действует независимо от карточек.
+                    // Сыгранный матч пропуск уже отбыл: в список попадают только
+                    // предстоящие матчи, поэтому запись не «съезжает» дальше.
                     if (manual) {
                         var offset = manualOffset(teamId, manual, matchId);
 
-                        if (offset >= 0 && offset < manual.matches) {
+                        if (offset >= 0 && offset < manual.matches && !isFinished(match)) {
                             banManual(teamId, player, manual, matchId, offset);
                         }
                     }
@@ -3070,33 +3070,65 @@
     }
 
     /**
-     * Ближайшие матчи ручного пропуска команды: [{ id, date, opponentName }].
+     * Матчи ручного пропуска команды: [{ id, date, opponentName }].
      * Нужны админке, чтобы администратор видел, какие именно матчи игрок пропустит.
-     * Если матч «from» уже сыгран или удалён, пропуск начинается с ближайшего матча.
+     * Начало — матч «from» или первый матч начиная с даты назначения (createdAt);
+     * уже сыгранные матчи входят в счёт пропуска, но в список не попадают.
      */
-    function manualBanMatches(data, teamId, fromId, count) {
+    function manualBanMatches(data, teamId, fromId, count, createdAt) {
         var id = toInt(teamId);
         var limit = toInt(count);
         var teams = (data && Array.isArray(data.teams)) ? data.teams : [];
         var matches = (data && Array.isArray(data.matches)) ? data.matches : [];
+        var ordered;
+        var wanted;
+        var created;
+        var start = -1;
+        var i;
 
         if (id === null || limit === null || limit < 1) {
             return [];
         }
 
-        var upcoming = sortMatches(matches, 'asc').filter(function (match) {
-            return !isFinished(match) && (toInt(match.teamA) === id || toInt(match.teamB) === id);
+        ordered = sortMatches(matches, 'asc').filter(function (match) {
+            return toInt(match.teamA) === id || toInt(match.teamB) === id;
         });
-        var wanted = toInt(fromId);
-        var start = 0;
+        wanted = toInt(fromId);
+        created = String(createdAt || '').slice(0, 10);
 
-        upcoming.forEach(function (match, position) {
-            if (wanted !== null && toInt(match.id) === wanted) {
-                start = position;
+        if (wanted !== null) {
+            for (i = 0; i < ordered.length; i++) {
+                if (toInt(ordered[i].id) === wanted) {
+                    start = i;
+                }
             }
-        });
+        }
 
-        return upcoming.slice(start, start + limit).map(function (match) {
+        if (start < 0 && /^\d{4}-\d{2}-\d{2}$/.test(created)) {
+            for (i = 0; i < ordered.length; i++) {
+                if (cleanText(ordered[i].date, 10) >= created) {
+                    start = i;
+                    break;
+                }
+            }
+        }
+
+        if (start < 0) {
+            for (i = 0; i < ordered.length; i++) {
+                if (!isFinished(ordered[i])) {
+                    start = i;
+                    break;
+                }
+            }
+        }
+
+        if (start < 0) {
+            return [];
+        }
+
+        return ordered.slice(start, start + limit).filter(function (match) {
+            return !isFinished(match);
+        }).map(function (match) {
             var opponent = findTeam(teams, toInt(match.teamA) === id ? match.teamB : match.teamA);
 
             return {
