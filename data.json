@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 793,
-  "updatedAt": "2026-12-09T11:40:39.464Z",
+  "revision": 809,
+  "updatedAt": "2026-12-11T05:51:09.614Z",
   "teams": [
     {
       "id": 1,
@@ -1426,12 +1426,89 @@
       "id": 29,
       "teamA": 6,
       "teamB": 3,
+      "scoreA": 10,
+      "scoreB": 4,
       "date": "2026-12-10",
       "time": "22:30",
       "referee": "Аракелян Арман",
-      "scoreA": null,
-      "scoreB": null,
-      "finished": false
+      "finished": true,
+      "events": [
+        {
+          "team": 6,
+          "player": "Мусин Дмитрий",
+          "type": "own-goal"
+        },
+        {
+          "team": 6,
+          "player": "Гамазов Владимир",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Гамазов Владимир",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Гамазов Владимир",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Винник Андрей",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Светлов Владислав",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Светлов Владислав",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Аитбаев Ирек",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Аитбаев Ирек",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Томилин Денис",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Мусин Дмитрий",
+          "type": "goal"
+        },
+        {
+          "team": 3,
+          "player": "Рауш Дмитрий",
+          "type": "goal"
+        },
+        {
+          "team": 3,
+          "player": "Рауш Дмитрий",
+          "type": "goal"
+        },
+        {
+          "team": 3,
+          "player": "Рауш Дмитрий",
+          "type": "goal"
+        },
+        {
+          "team": 6,
+          "player": "Светлов Владислав",
+          "type": "yellow"
+        }
+      ]
     }
   ],
   "photos": {
