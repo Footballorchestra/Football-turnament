@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 809,
-  "updatedAt": "2026-12-11T05:51:09.614Z",
+  "revision": 812,
+  "updatedAt": "2026-12-12T17:31:35.374Z",
   "teams": [
     {
       "id": 1,
@@ -1509,6 +1509,17 @@
           "type": "yellow"
         }
       ]
+    },
+    {
+      "id": 30,
+      "teamA": 8,
+      "teamB": 5,
+      "date": "2026-12-15",
+      "time": "22:30",
+      "referee": "",
+      "scoreA": null,
+      "scoreB": null,
+      "finished": false
     }
   ],
   "photos": {
