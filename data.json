@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 812,
-  "updatedAt": "2026-12-12T17:31:35.374Z",
+  "revision": 822,
+  "updatedAt": "2026-12-14T20:48:39.068Z",
   "teams": [
     {
       "id": 1,
@@ -1414,13 +1414,59 @@
       "id": 28,
       "teamA": 1,
       "teamB": 4,
-      "scoreA": null,
-      "scoreB": null,
+      "scoreA": 4,
+      "scoreB": 2,
       "date": "2026-12-14",
       "time": "22:00",
       "referee": "",
-      "finished": false,
-      "events": []
+      "finished": true,
+      "events": [
+        {
+          "team": 1,
+          "player": "Данилец Василий",
+          "type": "goal"
+        },
+        {
+          "team": 1,
+          "player": "Данилец Василий",
+          "type": "goal"
+        },
+        {
+          "team": 1,
+          "player": "Данилец Василий",
+          "type": "goal"
+        },
+        {
+          "team": 1,
+          "player": "Шибецкий Константин",
+          "type": "goal"
+        },
+        {
+          "team": 1,
+          "player": "Карпец Матвей",
+          "type": "yellow"
+        },
+        {
+          "team": 4,
+          "player": "Станкевич Артем",
+          "type": "goal"
+        },
+        {
+          "team": 4,
+          "player": "Станкевич Артем",
+          "type": "goal"
+        },
+        {
+          "team": 4,
+          "player": "Станкевич Артем",
+          "type": "yellow"
+        },
+        {
+          "team": 4,
+          "player": "Баймулдин Аким",
+          "type": "yellow"
+        }
+      ]
     },
     {
       "id": 29,
@@ -1514,12 +1560,13 @@
       "id": 30,
       "teamA": 8,
       "teamB": 5,
+      "scoreA": null,
+      "scoreB": null,
       "date": "2026-12-15",
       "time": "22:30",
       "referee": "",
-      "scoreA": null,
-      "scoreB": null,
-      "finished": false
+      "finished": false,
+      "events": []
     }
   ],
   "photos": {
