@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 824,
-  "updatedAt": "2026-12-20T11:56:26.729Z",
+  "revision": 842,
+  "updatedAt": "2026-12-20T12:23:31.103Z",
   "teams": [
     {
       "id": 1,
@@ -158,7 +158,8 @@
         "Заморов Артемий",
         "Алексеев Никита",
         "Ильенко Дмитрий",
-        "Ахметкиреев Айдар"
+        "Ахметкиреев Айдар",
+        "Мгерян .........."
       ]
     }
   ],
@@ -1560,13 +1561,64 @@
       "id": 30,
       "teamA": 8,
       "teamB": 5,
-      "scoreA": null,
-      "scoreB": null,
+      "scoreA": 4,
+      "scoreB": 5,
       "date": "2026-12-15",
       "time": "22:30",
       "referee": "",
-      "finished": false,
-      "events": []
+      "finished": true,
+      "events": [
+        {
+          "team": 8,
+          "player": "Мгерян ..........",
+          "type": "goal"
+        },
+        {
+          "team": 8,
+          "player": "Ахметкиреев Айдар",
+          "type": "goal"
+        },
+        {
+          "team": 8,
+          "player": "Заморов Артемий",
+          "type": "goal"
+        },
+        {
+          "team": 8,
+          "player": "Деревенко Матвей",
+          "type": "goal"
+        },
+        {
+          "team": 8,
+          "player": "Шарифзода Дониер",
+          "type": "yellow"
+        },
+        {
+          "team": 5,
+          "player": "Штода Максим",
+          "type": "goal"
+        },
+        {
+          "team": 5,
+          "player": "Штода Максим",
+          "type": "goal"
+        },
+        {
+          "team": 5,
+          "player": "Носаков Василий",
+          "type": "goal"
+        },
+        {
+          "team": 5,
+          "player": "Носаков Василий",
+          "type": "goal"
+        },
+        {
+          "team": 5,
+          "player": "Зимин Михаил",
+          "type": "goal"
+        }
+      ]
     }
   ],
   "photos": {
