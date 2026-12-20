@@ -1,7 +1,7 @@
 {
   "version": 15,
-  "revision": 823,
-  "updatedAt": "2026-12-20T11:43:03.857Z",
+  "revision": 824,
+  "updatedAt": "2026-12-20T11:56:26.729Z",
   "teams": [
     {
       "id": 1,
@@ -1414,7 +1414,7 @@
       "id": 28,
       "teamA": 1,
       "teamB": 4,
-      "scoreA": 5,
+      "scoreA": 4,
       "scoreB": 2,
       "date": "2026-12-14",
       "time": "22:00",
