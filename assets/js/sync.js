@@ -437,7 +437,7 @@
                     }
 
                     if (response.status === 401) {
-                        return { ok: false, error: 'GitHub не принял токен (401): проверьте, что он скопирован целиком' };
+                        return { ok: false, error: 'Токен GitHub не принят (401): он истёк, отозван или скопирован с ошибкой. Создайте новый токен с правом Contents: Read and write и сохраните его в блоке «Публикация»' };
                     }
 
                     if (response.status === 403) {
@@ -511,7 +511,7 @@
                         }
 
                         if (response.status === 401) {
-                            return { ok: false, error: 'GitHub не принял токен (401): проверьте токен' };
+                            return { ok: false, error: 'Токен GitHub не принят (401): он истёк, отозван или скопирован с ошибкой. Создайте новый токен с правом Contents: Read and write и сохраните его в блоке «Публикация»' };
                         }
 
                         if (response.status === 403) {
@@ -579,7 +579,7 @@
             })
                 .then(function (response) {
                     if (response.status === 401) {
-                        return { ok: false, error: 'GitHub не принял токен (401): проверьте, что он скопирован целиком' };
+                        return { ok: false, error: 'Токен GitHub не принят (401): он истёк, отозван или скопирован с ошибкой. Создайте новый токен с правом Contents: Read and write и сохраните его в блоке «Публикация»' };
                     }
 
                     if (response.status === 403) {
@@ -611,7 +611,7 @@
                     }).then(function (response) {
                         return readJson(response).then(function (payload) {
                             if (response.status === 401) {
-                                return { ok: false, error: 'GitHub не принял токен (401): проверьте, что он скопирован целиком' };
+                                return { ok: false, error: 'Токен GitHub не принят (401): он истёк, отозван или скопирован с ошибкой. Создайте новый токен с правом Contents: Read and write и сохраните его в блоке «Публикация»' };
                             }
 
                             if (response.status === 403) {

@@ -318,6 +318,7 @@ test('createClient.checkAccess: токен, sha и расшифрованный 
     // Ошибки авторизации
     const unauthorized = await clientWith(fakeFetch([{ match: () => true, reply: () => jsonResponse(401, {}) }])).checkAccess();
     assert.match(unauthorized.error, /401/);
+    assert.match(unauthorized.error, /истёк|отозван/, '401 объясняет, что токен мог истечь или быть отозван');
 
     const forbidden = await clientWith(fakeFetch([{ match: () => true, reply: () => jsonResponse(403, {}) }])).checkAccess();
     assert.match(forbidden.error, /Contents: Read and write/);
@@ -375,7 +376,7 @@ test('createClient.publish: конфликт в репозитории и пон
     assert.match(conflict.error, /Забрать из репозитория/);
 
     const statuses = [
-        [401, /401/],
+        [401, /401.*истёк|истёк.*отозван/],
         [403, /Contents: Read and write/],
         [404, /Репозиторий или ветка не найдены/],
         [422, /отклонил запрос/],
@@ -495,7 +496,9 @@ test('createClient.uploadFile: понятные ошибки вместо код
     assert.match((await clientWith(conflict).uploadFile('assets/photos/p-1.jpg', 'QQ==', 'Фото')).error, /изменился/);
 
     const badToken = fakeFetch([{ match: () => true, reply: () => jsonResponse(401, { message: 'Bad credentials' }) }]);
-    assert.match((await clientWith(badToken).uploadFile('assets/photos/p-1.jpg', 'QQ==', 'Фото')).error, /401/);
+    const badTokenError = (await clientWith(badToken).uploadFile('assets/photos/p-1.jpg', 'QQ==', 'Фото')).error;
+    assert.match(badTokenError, /401/);
+    assert.match(badTokenError, /истёк|отозван/);
 
     const offline = await clientWith(fakeFetch([
         { match: () => true, reply: () => Promise.reject(new Error('нет соединения')) }
